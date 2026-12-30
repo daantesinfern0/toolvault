@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monet Live Morphing ASCII</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 25%, #19191f 0%, #0b0b0d 72%);
+      color: #e4e4e7;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 16px;
+      padding: 20px;
+    }
+    .frame {
+      padding: 10px;
+      background: #121215;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.8);
+      max-width: 93vw;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      border-radius: 4px;
+    }
+    .controls {
+      width: min(560px, 93vw);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(24, 24, 27, 0.85);
+      backdrop-filter: blur(12px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 13px;
+    }
+    .btns { display: flex; gap: 6px; }
+    button {
+      background: #27272a;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #3f3f46; }
+    #toggle { background: rgba(216, 181, 106, 0.18); border-color: rgba(216, 181, 106, 0.35); color: #f3dc9d; }
+    #title { flex: 1; text-align: center; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+
+  <div class="frame"><canvas id="canvas"></canvas></div>
+
+  <div class="controls">
+    <div class="btns">
+      <button id="prev">← Prev</button>
+      <button id="next">Next →</button>
+    </div>
+    <span id="title">Loading...</span>
+    <button id="toggle">Pause</button>
+  </div>
+
+  <script>
+    const PAINTINGS = [
+      { title: "Houses of Parliament I", src: "monet.jpg" },
+      { title: "Houses of Parliament II", src: "monet2.jpg" }
+    ];
+
+    const COLUMNS = 200;
+    const NUMBER_RAMP = "173256908";
+    const HOLD_SECONDS = 2.5;
+    const MORPH_SECONDS = 3;
+    const SATURATION = 1.25;
+    const ROW_TIGHTNESS = 0.9;
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const titleEl = document.getElementById("title");
+    const toggleBtn = document.getElementById("toggle");
+
+    const sampler = document.createElement("canvas");
+    const samplerCtx = sampler.getContext("2d", { willReadFrequently: true });
+
+    let rows = 0, charW = 0, charH = 0;
+    let pixelGrids = [], glowLayers = [], images = [];
+    let currentIdx = 0, nextIdx = 1;
+    let phase = "hold", phaseStart = 0, pausedAt = 0;
+    let playing = true, lastBlend = -1;
+
+    Promise.all(PAINTINGS.map(p => new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(p.src);
+      img.src = p.src;
+    }))).then(loaded => {
+      images = loaded;
+      initGrid();
+      phaseStart = performance.now();
+      requestAnimationFrame(animate);
+    }).catch(src => { titleEl.textContent = `Could not load ${src}`; });
+
+    function initGrid() {
+      const font = `bold 11px Consolas, "Courier New", monospace`;
+      ctx.font = font;
+      charW = ctx.measureText("8").width;
+      charH = 11 * ROW_TIGHTNESS;
+
+      const ref = images[0];
+      rows = Math.floor(COLUMNS * (ref.height / ref.width) * (charW / charH));
+      canvas.width = Math.ceil(COLUMNS * charW);
+      canvas.height = Math.ceil(rows * charH);
+      ctx.font = font;
+      ctx.textBaseline = "top";
+
+      sampler.width = COLUMNS;
+      sampler.height = rows;
+      samplerCtx.filter = `saturate(${SATURATION * 100}%) contrast(106%)`;
+
+      pixelGrids = images.map(img => {
+        samplerCtx.clearRect(0, 0, COLUMNS, rows);
+        samplerCtx.drawImage(img, 0, 0, COLUMNS, rows);
+        return samplerCtx.getImageData(0, 0, COLUMNS, rows).data;
+      });
+
+      glowLayers = images.map(img => {
+        const off = document.createElement("canvas");
+        off.width = canvas.width;
+        off.height = canvas.height;
+        const octx = off.getContext("2d");
+        octx.filter = `blur(10px) saturate(${SATURATION * 100}%)`;
+        octx.drawImage(img, 0, 0, off.width, off.height);
+        return off;
+      });
+    }
+
+    const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!playing) return;
+
+      const elapsed = (now - phaseStart) / 1000;
+      let blend = 0;
+      titleEl.textContent = PAINTINGS[currentIdx].title;
+
+      if (phase === "hold") {
+        if (elapsed >= HOLD_SECONDS && images.length > 1) {
+          phase = "morph";
+          phaseStart = now;
+        }
+      } else {
+        const p = Math.min(elapsed / MORPH_SECONDS, 1);
+        blend = easeInOut(p);
+        if (p >= 1) {
+          currentIdx = nextIdx;
+          nextIdx = (currentIdx + 1) % images.length;
+          titleEl.textContent = PAINTINGS[currentIdx].title;
+          phase = "hold";
+          phaseStart = now;
+          blend = 0;
+        }
+      }
+
+      if (blend !== lastBlend) {
+        drawFrame(pixelGrids[currentIdx], pixelGrids[nextIdx], blend);
+        lastBlend = blend;
+      }
+    }
+
+    function drawFrame(gridA, gridB, blend) {
+      ctx.fillStyle = "#0b0b0d";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.globalAlpha = 0.24 * (1 - blend);
+      ctx.drawImage(glowLayers[currentIdx], 0, 0);
+      if (blend > 0) {
+        ctx.globalAlpha = 0.24 * blend;
+        ctx.drawImage(glowLayers[nextIdx], 0, 0);
+      }
+      ctx.globalAlpha = 1;
+
+      const inv = 1 - blend;
+      const rampMax = NUMBER_RAMP.length - 1;
+
+      for (let y = 0; y < rows; y++) {
+        const dy = y * charH;
+        const rowOffset = y * COLUMNS * 4;
+        for (let x = 0; x < COLUMNS; x++) {
+          const p = rowOffset + x * 4;
+          const r = (gridA[p] * inv + gridB[p] * blend) | 0;
+          const g = (gridA[p + 1] * inv + gridB[p + 1] * blend) | 0;
+          const b = (gridA[p + 2] * inv + gridB[p + 2] * blend) | 0;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillText(NUMBER_RAMP[(lum * rampMax) | 0], x * charW, dy);
+        }
+      }
+    }
+
+    toggleBtn.onclick = () => {
+      playing = !playing;
+      if (playing) phaseStart = performance.now() - pausedAt;
+      else pausedAt = performance.now() - phaseStart;
+      toggleBtn.textContent = playing ? "Pause" : "Play";
+    };
+
+    function jump(step) {
+      if (images.length < 2) return;
+      nextIdx = (currentIdx + step + images.length) % images.length;
+      phase = "morph";
+      phaseStart = performance.now();
+      pausedAt = 0;
+      lastBlend = -1;
+    }
+
+    document.getElementById("next").onclick = () => jump(1);
+    document.getElementById("prev").onclick = () => jump(-1);
+  </script>
+</body>
+</html>
