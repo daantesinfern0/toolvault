@@ -37,7 +37,9 @@
       border-radius: 4px;
     }
     .controls {
-      width: min(560px, 93vw);
+      width: 90%;
+      max-width: 100%;
+      align-self: center;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -48,6 +50,15 @@
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.09);
       font-size: 13px;
+    }
+    #title {
+      flex: 1;
+      text-align: center;
+      font-weight: 500;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.35;
     }
     .btns { display: flex; gap: 6px; }
     button {
@@ -65,34 +76,36 @@
 </head>
 <body>
 
-  <div class="frame"><canvas id="canvas"></canvas></div>
+  <div class="viewer" style="display: flex; flex-direction: column; align-items: stretch; gap: 16px; max-width: 93vw; width: fit-content;">
+    <div class="frame" style="max-width: none;"><canvas id="canvas"></canvas></div>
 
-  <div class="controls">
-    <div class="btns">
-      <button id="prev">← Prev</button>
-      <button id="next">Next →</button>
+    <div class="controls">
+      <div class="btns">
+        <button id="prev">← Prev</button>
+        <button id="next">Next →</button>
+      </div>
+      <span id="title">Loading...</span>
+      <button id="toggle">Pause</button>
     </div>
-    <span id="title">Loading...</span>
-    <button id="toggle">Pause</button>
   </div>
 
   <script>
-    const PAINTINGS = [
-  { title: "Houses of Parliament, London, 1900–1901", src: "1. Houses of Parliament, London, 1900–1901.jpg" },
-  { title: "Parlement, coucher du soleil (sunset), 1902", src: "2. Parlement, coucher du soleil (sunset), 1902.jpg" },
-  { title: "Le Parlement, Effet de Brouillard, 1903", src: "3. Le Parlement, Effet de Brouillard, 1903.jpg" },
-  { title: "Houses of Parliament in the Fog, 1903", src: "4. Houses of Parliament in the Fog, 1903.jpg" },
-  { title: "The Houses of Parliament, Seagulls, 1903", src: "5. The Houses of Parliament, Seagulls, 1903.jpg" },
-  { title: "The Houses of Parliament, Sunset, 1903", src: "6. The Houses of Parliament, Sunset, 1903.jpg" },
-  { title: "Houses of Parliament Sunlight Effect (Le Parlement effet de soleil), 1903", src: "7. Houses of Parliament Sunlight Effect (Le Parlement effet de soleil), 1903.jpg" },
-  { title: "The Houses of Parliament (Effect of Fog)", src: "8. The Houses of Parliament (Effect of Fog).jpg" },
-  { title: "Sun Breaking Through the Fog, 1904", src: "9. Sun Breaking Through the Fog, 1904.jpg" },
-  { title: "Houses of Parliament, stormy sky, 1904", src: "10. Houses of Parliament, stormy sky, 1904.jpg" },
-  { title: "Houses of Parliament, London, ca. 1904", src: "11. Houses of Parliament, London, ca. 1904.jpg" },
-  { title: "Seagulls, the River Thames and the Houses of Parliament, 1904", src: "12. Seagulls, the River Thames and the Houses of Parliament, 1904.jpg" },
-  { title: "Houses of Parliament, London, 1905", src: "13. Houses of Parliament, London, 1905.jpg" },
-  { title: "Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903", src: "14. Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903.jpg" },
-  { title: "Houses of Parliament, London, 1904", src: "15. Houses of Parliament, London, 1904.jpg" }
+  const PAINTINGS = [
+    { title: "Houses of Parliament, London, 1900–1901", src: "houses_of_parliament_renditions/1. Houses of Parliament, London, 1900–1901.jpg" },
+    { title: "Parlement, coucher du soleil (sunset), 1902", src: "houses_of_parliament_renditions/2. Parlement, coucher du soleil (sunset), 1902.jpg" },
+    { title: "Le Parlement, Effet de Brouillard, 1903", src: "houses_of_parliament_renditions/3. Le Parlement, Effet de Brouillard, 1903.jpg" },
+    { title: "Houses of Parliament in the Fog, 1903", src: "houses_of_parliament_renditions/4. Houses of Parliament in the Fog, 1903.jpg" },
+    { title: "The Houses of Parliament, Seagulls, 1903", src: "houses_of_parliament_renditions/5. The Houses of Parliament, Seagulls, 1903.jpg" },
+    { title: "The Houses of Parliament, Sunset, 1903", src: "houses_of_parliament_renditions/6. The Houses of Parliament, Sunset, 1903.jpg" },
+    { title: "Le Parlement effet de soleil, 1903", src: "houses_of_parliament_renditions/7. Houses of Parliament Sunlight Effect (Le Parlement effet de soleil), 1903.jpg" },
+    { title: "The Houses of Parliament (Effect of Fog)", src: "houses_of_parliament_renditions/8. The Houses of Parliament (Effect of Fog).jpg" },
+    { title: "Sun Breaking Through the Fog, 1904", src: "houses_of_parliament_renditions/9. Sun Breaking Through the Fog, 1904.jpg" },
+    { title: "Houses of Parliament, stormy sky, 1904", src: "houses_of_parliament_renditions/10. Houses of Parliament, stormy sky, 1904.jpg" },
+    { title: "Houses of Parliament, London, ca. 1904", src: "houses_of_parliament_renditions/11. Houses of Parliament, London, ca. 1904.jpg" },
+    { title: "Seagulls, the River Thames and the Houses of Parliament, 1904", src: "houses_of_parliament_renditions/12. Seagulls, the River Thames and the Houses of Parliament, 1904.jpg" },
+    { title: "Houses of Parliament, London, 1905", src: "houses_of_parliament_renditions/13. Houses of Parliament, London, 1905.jpg" },
+    { title: "Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903", src: "houses_of_parliament_renditions/14. Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903.jpg" },
+    { title: "Houses of Parliament, London, 1904", src: "houses_of_parliament_renditions/15. Houses of Parliament, London, 1904.jpg" }
 ];
 
     const COLUMNS = 200;
