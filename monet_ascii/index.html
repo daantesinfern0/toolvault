@@ -78,12 +78,26 @@
 
   <script>
     const PAINTINGS = [
-      { title: "Houses of Parliament I", src: "monet.jpg" },
-      { title: "Houses of Parliament II", src: "monet2.jpg" }
-    ];
+  { title: "Houses of Parliament, London, 1900–1901", src: "1. Houses of Parliament, London, 1900–1901.jpg" },
+  { title: "Parlement, coucher du soleil (sunset), 1902", src: "2. Parlement, coucher du soleil (sunset), 1902.jpg" },
+  { title: "Le Parlement, Effet de Brouillard, 1903", src: "3. Le Parlement, Effet de Brouillard, 1903.jpg" },
+  { title: "Houses of Parliament in the Fog, 1903", src: "4. Houses of Parliament in the Fog, 1903.jpg" },
+  { title: "The Houses of Parliament, Seagulls, 1903", src: "5. The Houses of Parliament, Seagulls, 1903.jpg" },
+  { title: "The Houses of Parliament, Sunset, 1903", src: "6. The Houses of Parliament, Sunset, 1903.jpg" },
+  { title: "Houses of Parliament Sunlight Effect (Le Parlement effet de soleil), 1903", src: "7. Houses of Parliament Sunlight Effect (Le Parlement effet de soleil), 1903.jpg" },
+  { title: "The Houses of Parliament (Effect of Fog)", src: "8. The Houses of Parliament (Effect of Fog).jpg" },
+  { title: "Sun Breaking Through the Fog, 1904", src: "9. Sun Breaking Through the Fog, 1904.jpg" },
+  { title: "Houses of Parliament, stormy sky, 1904", src: "10. Houses of Parliament, stormy sky, 1904.jpg" },
+  { title: "Houses of Parliament, London, ca. 1904", src: "11. Houses of Parliament, London, ca. 1904.jpg" },
+  { title: "Seagulls, the River Thames and the Houses of Parliament, 1904", src: "12. Seagulls, the River Thames and the Houses of Parliament, 1904.jpg" },
+  { title: "Houses of Parliament, London, 1905", src: "13. Houses of Parliament, London, 1905.jpg" },
+  { title: "Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903", src: "14. Le Parlement, soleil couchant (Houses of Parliament, Sunset), 1900-1903.jpg" },
+  { title: "Houses of Parliament, London, 1904", src: "15. Houses of Parliament, London, 1904.jpg" }
+];
 
     const COLUMNS = 200;
-    const NUMBER_RAMP = "173256908";
+    const NUMBER_RAMP = " `.-',:~_\"^;!*r+\/=|><lcviL7ztjfx1sTJYCunIyFo235eV%hkwZSa4XPGEAU$bdpqm96&KOH0Dg#R8QBWNM@";
+    // const NUMBER_RAMP = "7123549608";
     const HOLD_SECONDS = 2.5;
     const MORPH_SECONDS = 1.5;
     const SATURATION = 1.25;
@@ -107,7 +121,7 @@
       const img = new Image();
       img.onload = () => res(img);
       img.onerror = () => rej(p.src);
-      img.src = p.src;
+      img.src = encodeURI(p.src);
     }))).then(loaded => {
       images = loaded;
       initGrid();
